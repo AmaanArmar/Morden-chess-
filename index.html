@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Frontline Chess</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2319211f'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial' font-size='22' font-weight='700' fill='%23f3f0e5'%3EFC%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">FC</span>
+          <div>
+            <h1>FRONTLINE</h1>
+            <p>TACTICAL CHESS</p>
+          </div>
+        </div>
+        <div class="status">
+          <span class="status-dot"></span>
+          <span id="statusText">ALPHA TEAM TURN</span>
+        </div>
+        <button id="newGame" class="outline-button">NEW MATCH</button>
+      </header>
+
+      <section class="game-layout">
+        <aside class="side-panel left-panel">
+          <div class="team-card active" id="alphaCard">
+            <div class="team-heading">
+              <span class="team-badge alpha">A</span>
+              <div><small>COMMAND UNIT</small><strong>ALPHA</strong></div>
+              <span class="turn-pips"><i></i><i></i><i></i></span>
+            </div>
+            <div class="signal"><span>SIGNAL</span><b>STRONG</b></div>
+          </div>
+          <div class="intel">
+            <p class="label">BATTLE LOG</p>
+            <div id="moveLog" class="move-log">
+              <div class="log-empty">Awaiting first deployment</div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="board-wrap">
+          <div class="rank-labels" id="rankLabels"></div>
+          <div class="board" id="board" aria-label="Chess board"></div>
+          <div class="file-labels" id="fileLabels"></div>
+        </div>
+
+        <aside class="side-panel right-panel">
+          <div class="team-card" id="bravoCard">
+            <div class="team-heading">
+              <span class="team-badge bravo">B</span>
+              <div><small>COMMAND UNIT</small><strong>BRAVO</strong></div>
+              <span class="turn-pips"><i></i><i></i><i></i></span>
+            </div>
+            <div class="signal"><span>SIGNAL</span><b>STRONG</b></div>
+          </div>
+          <div class="legend">
+            <p class="label">UNIT CLASSIFICATION</p>
+            <div class="legend-grid">
+              <div><span class="unit-icon">🎖️</span><small>COMMANDER</small></div>
+              <div><span class="unit-icon">🛩️</span><small>DRONE</small></div>
+              <div><span class="unit-icon">🛡️</span><small>ARTILLERY</small></div>
+              <div><span class="unit-icon">🚁</span><small>CHOPPER</small></div>
+              <div><span class="unit-icon">🚙</span><small>SCOUT</small></div>
+              <div><span class="unit-icon">🪖</span><small>INFANTRY</small></div>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <div class="modal" id="modal" hidden>
+      <div class="modal-card">
+        <p id="modalEyebrow">MISSION STATUS</p>
+        <h2 id="modalTitle">CHECKMATE</h2>
+        <button id="playAgain" class="primary-button">DEPLOY AGAIN</button>
+      </div>
+    </div>
+    <script src="game.js"></script>
+  </body>
+</html>
