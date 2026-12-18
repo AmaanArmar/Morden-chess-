@@ -110,10 +110,11 @@ body {
 .log-row .capture { color: var(--orange); }
 
 .legend-grid { border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; }
-.legend-grid div { height: 74px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.legend-grid div { min-height: 84px; padding: 8px 4px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .legend-grid div:nth-child(2n) { border-right: 0; }
 .unit-icon { font-size: 25px; filter: grayscale(.15); }
 .legend-grid small { margin-top: 6px; font: 700 8px "DM Mono", monospace; letter-spacing: 1px; }
+.movement-rule { margin-top: 4px; font: 500 9px "DM Mono", monospace; line-height: 1.3; color: #777d72; }
 
 .board-wrap {
   width: 100%;
@@ -205,10 +206,12 @@ body {
   .board-wrap { grid-row: 1; max-width: 620px; justify-self: center; }
   .left-panel, .right-panel { min-height: 0; height: auto; }
   .left-panel { grid-row: 2; }
-  .right-panel { grid-row: 3; display: none; }
+  .right-panel { grid-row: 3; display: flex; }
   .intel { margin-top: 12px; }
   .move-log { max-height: 100px; }
   .team-card { padding: 8px 12px; }
   .signal { display: none; }
   .piece { font-size: clamp(22px, 8vw, 42px); }
-  }
+  .legend { margin-top: 12px; }
+  .legend-grid div { min-height: 78px; }
+                  }
