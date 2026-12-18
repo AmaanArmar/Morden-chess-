@@ -7,6 +7,10 @@ const alphaCard = document.getElementById("alphaCard");
 const bravoCard = document.getElementById("bravoCard");
 const modal = document.getElementById("modal");
 const modalTitle = document.getElementById("modalTitle");
+const modalDetail = document.getElementById("modalDetail");
+const gameMode = document.getElementById("gameMode");
+const controlHint = document.getElementById("controlHint");
+const undoButton = document.getElementById("undoMove");
 
 const icons = {
   k: "🎖️", q: "🛩️", r: "🛡️", b: "🚁", n: "🚙", p: "🪖"
@@ -22,6 +26,8 @@ const names = {
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
 let board, turn, selected, legalMoves, lastMove, moveHistory, gameOver;
+let clocks, turnStartedAt, positionHistory, botThinking = false;
+let clockInterval, botTimer, botGeneration = 0;
 
 function initialBoard() {
   const empty = () => Array(8).fill(null);
@@ -37,24 +43,57 @@ function initialBoard() {
 }
 
 function resetGame() {
+  clearInterval(clockInterval);
+  clearTimeout(botTimer);
+  botGeneration++;
   board = initialBoard();
   turn = "alpha";
   selected = null;
   legalMoves = [];
   lastMove = null;
   moveHistory = [];
+  positionHistory = [];
+  clocks = { alpha: 0, bravo: 0 };
+  turnStartedAt = Date.now();
   gameOver = false;
+  botThinking = false;
   modal.hidden = true;
+  modalDetail.textContent = "";
   moveLog.innerHTML = '<div class="log-empty">Awaiting first deployment</div>';
   updateStatus();
+  updateClockDisplay();
   render();
+  clockInterval = setInterval(updateClockDisplay, 250);
 }
 
 function updateStatus() {
-  const label = turn === "alpha" ? "ALPHA TEAM TURN" : "BRAVO TEAM TURN";
+  const botTurn = gameMode.value === "bot" && turn === "bravo";
+  const label = botThinking && botTurn
+    ? "BRAVO BOT THINKING"
+    : `${turn === "alpha" ? "ALPHA" : "BRAVO"} ${botTurn ? "BOT" : "TEAM"} TURN`;
   statusText.textContent = label;
   alphaCard.classList.toggle("active", turn === "alpha");
   bravoCard.classList.toggle("active", turn === "bravo");
+  controlHint.textContent = gameMode.value === "bot"
+    ? "You are Alpha. The bot plays Bravo."
+    : "Take turns locally. Alpha moves first.";
+  undoButton.disabled = positionHistory.length === 0 || botThinking || gameOver;
+}
+
+function formatTime(milliseconds) {
+  const totalSeconds = Math.floor(milliseconds / 1000);
+  const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
+  const seconds = (totalSeconds % 60).toString().padStart(2, "0");
+  return `${minutes}:${seconds}`;
+}
+
+function updateClockDisplay() {
+  const now = Date.now();
+  for (const color of ["alpha", "bravo"]) {
+    const activeElapsed = !gameOver && turn === color ? now - turnStartedAt : 0;
+    document.getElementById(`${color}Clock`).textContent = formatTime(clocks[color] + activeElapsed);
+    document.getElementById(`${color}TurnClock`).textContent = formatTime(activeElapsed);
+  }
 }
 
 function render() {
@@ -101,7 +140,7 @@ function render() {
 }
 
 function handleSquare(r, c) {
-  if (gameOver) return;
+  if (gameOver || botThinking || (gameMode.value === "bot" && turn === "bravo")) return;
   const piece = board[r][c];
   if (selected) {
     const move = legalMoves.find(m => m.r === r && m.c === c);
@@ -121,11 +160,19 @@ function handleSquare(r, c) {
 }
 
 function makeMove(from, move) {
+  positionHistory.push({
+    board: cloneBoard(),
+    turn,
+    lastMove: lastMove ? { from: { ...lastMove.from }, to: { ...lastMove.to } } : null,
+    moveHistory: moveHistory.slice(),
+    clocks: { ...clocks }
+  });
   const piece = board[from.r][from.c];
   const captured = board[move.r][move.c];
   const notationFrom = `${files[from.c]}${8 - from.r}`;
   const notationTo = `${files[move.c]}${8 - move.r}`;
 
+  clocks[turn] += Date.now() - turnStartedAt;
   board[move.r][move.c] = piece;
   board[from.r][from.c] = null;
   piece.moved = true;
@@ -141,10 +188,13 @@ function makeMove(from, move) {
   selected = null;
   legalMoves = [];
   turn = turn === "alpha" ? "bravo" : "alpha";
+  turnStartedAt = Date.now();
 
   updateStatus();
+  updateClockDisplay();
   render();
   checkGameEnd();
+  if (!gameOver && gameMode.value === "bot" && turn === "bravo") startBotTurn();
 }
 
 function renderMoveLog(captured) {
@@ -154,6 +204,81 @@ function renderMoveLog(captured) {
   row.className = "log-row";
   row.innerHTML = `<span class="turn">${String(moveHistory.length).padStart(2, "0")}</span><strong>${move.from} — ${move.to}</strong><span class="${captured ? "capture" : ""}">${captured ? "HIT" : "MOVE"}</span>`;
   moveLog.prepend(row);
+}
+
+function rebuildMoveLog() {
+  moveLog.innerHTML = "";
+  if (moveHistory.length === 0) {
+    moveLog.innerHTML = '<div class="log-empty">Awaiting first deployment</div>';
+    return;
+  }
+  for (let i = moveHistory.length - 1; i >= 0; i--) {
+    const move = moveHistory[i];
+    const row = document.createElement("div");
+    row.className = "log-row";
+    row.innerHTML = `<span class="turn">${String(i + 1).padStart(2, "0")}</span><strong>${move.from} — ${move.to}</strong><span class="${move.captured ? "capture" : ""}">${move.captured ? "HIT" : "MOVE"}</span>`;
+    moveLog.appendChild(row);
+  }
+}
+
+function undoMove() {
+  if (botThinking || gameOver || positionHistory.length === 0) return;
+  const count = gameMode.value === "bot" && turn === "alpha" && positionHistory.length >= 2 ? 2 : 1;
+  let previous;
+  for (let i = 0; i < count; i++) previous = positionHistory.pop();
+  board = previous.board;
+  turn = previous.turn;
+  lastMove = previous.lastMove;
+  moveHistory = previous.moveHistory;
+  clocks = previous.clocks;
+  turnStartedAt = Date.now();
+  selected = null;
+  legalMoves = [];
+  updateStatus();
+  updateClockDisplay();
+  rebuildMoveLog();
+  render();
+}
+
+function startBotTurn() {
+  botThinking = true;
+  updateStatus();
+  const generation = botGeneration;
+  botTimer = setTimeout(() => {
+    if (generation !== botGeneration || gameOver || gameMode.value !== "bot" || turn !== "bravo") return;
+    const choice = chooseBotMove();
+    botThinking = false;
+    updateStatus();
+    if (choice) makeMove(choice.from, choice.move);
+    else checkGameEnd();
+  }, 450);
+}
+
+function chooseBotMove() {
+  const values = { p: 10, n: 30, b: 35, r: 45, q: 60, k: 1000 };
+  const choices = [];
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (board[r][c]?.color !== "bravo") continue;
+      for (const move of getLegalMoves(r, c)) {
+        const piece = board[r][c];
+        const target = board[move.r][move.c];
+        const snapshot = cloneBoard();
+        snapshot[move.r][move.c] = snapshot[r][c];
+        snapshot[r][c] = null;
+
+        let score = Math.random() * 4;
+        if (target) score += values[target.type] * 2;
+        if (piece.type === "p" && (move.r === 0 || move.r === 7)) score += values.q;
+        if (isInCheckOn("alpha", snapshot)) score += 12;
+        if (isSquareAttacked(move.r, move.c, "alpha", snapshot)) score -= values[piece.type] * 0.65;
+        score += (3.5 - Math.abs(3.5 - move.c)) * 0.25;
+        choices.push({ from: { r, c }, move, score });
+      }
+    }
+  }
+  choices.sort((a, b) => b.score - a.score);
+  return choices[0] || null;
 }
 
 function getLegalMoves(r, c) {
@@ -287,13 +412,23 @@ function checkGameEnd() {
   if (hasMove) return;
   gameOver = true;
   if (isInCheck(turn)) {
-    modalTitle.textContent = `${turn === "alpha" ? "BRAVO" : "ALPHA"} WINS`;
+    const winner = turn === "alpha" ? "BRAVO" : "ALPHA";
+    modalTitle.textContent = `${winner} WINS`;
+    modalDetail.textContent = gameMode.value === "bot" && winner === "ALPHA"
+      ? "Mission complete. You defeated the bot."
+      : `${winner} takes the match.`;
   } else {
     modalTitle.textContent = "STALEMATE";
+    modalDetail.textContent = "No legal moves remain. The match is a draw.";
   }
+  updateStatus();
+  updateClockDisplay();
   modal.hidden = false;
 }
 
 document.getElementById("newGame").addEventListener("click", resetGame);
 document.getElementById("playAgain").addEventListener("click", resetGame);
+document.getElementById("undoMove").addEventListener("click", undoMove);
+gameMode.addEventListener("change", resetGame);
 resetGame();
+    
