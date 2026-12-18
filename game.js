@@ -11,10 +11,17 @@ const modalTitle = document.getElementById("modalTitle");
 const icons = {
   k: "🎖️", q: "🛩️", r: "🛡️", b: "🚁", n: "🚙", p: "🪖"
 };
-const names = { k: "Commander", q: "Drone", r: "Artillery", b: "Chopper", n: "Scout", p: "Infantry" };
+const names = {
+  k: "Commander — 1 square straight",
+  q: "Drone — 1–3 squares in any direction, blocked by units",
+  r: "Artillery — exactly 2 squares straight, blocked by units",
+  b: "Chopper — 2 squares diagonally; flies over units",
+  n: "Scout — 2 squares straight; can leap over units",
+  p: "Infantry — 1 square forward or sideways; captures diagonally forward; can advance 2 from its start"
+};
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
-let board, turn, selected, legalMoves, lastMove, moveHistory, castling, enPassant, gameOver;
+let board, turn, selected, legalMoves, lastMove, moveHistory, gameOver;
 
 function initialBoard() {
   const empty = () => Array(8).fill(null);
@@ -36,8 +43,6 @@ function resetGame() {
   legalMoves = [];
   lastMove = null;
   moveHistory = [];
-  castling = { alphaK: true, alphaQ: true, bravoK: true, bravoQ: true };
-  enPassant = null;
   gameOver = false;
   modal.hidden = true;
   moveLog.innerHTML = '<div class="log-empty">Awaiting first deployment</div>';
@@ -125,32 +130,13 @@ function makeMove(from, move) {
   board[from.r][from.c] = null;
   piece.moved = true;
 
-  if (piece.type === "p" && move.enPassant) {
-    board[from.r][move.c] = null;
-  }
-
-  if (piece.type === "k" && Math.abs(move.c - from.c) === 2) {
-    const rookFromC = move.c > from.c ? 7 : 0;
-    const rookToC = move.c > from.c ? 5 : 3;
-    board[move.r][rookToC] = board[move.r][rookFromC];
-    board[move.r][rookFromC] = null;
-    if (board[move.r][rookToC]) board[move.r][rookToC].moved = true;
-  }
-
   if (piece.type === "p" && (move.r === 0 || move.r === 7)) {
     piece.type = "q";
   }
 
-  if (piece.type === "p" && Math.abs(move.r - from.r) === 2) {
-    enPassant = { r: (move.r + from.r) / 2, c: move.c };
-  } else {
-    enPassant = null;
-  }
-
-  updateCastlingRights(piece, from);
   lastMove = { from: { r: from.r, c: from.c }, to: { r: move.r, c: move.c } };
-  moveHistory.push({ turn, from: notationFrom, to: notationTo, captured: !!captured || !!move.enPassant });
-  renderMoveLog(captured || move.enPassant);
+  moveHistory.push({ turn, from: notationFrom, to: notationTo, captured: !!captured });
+  renderMoveLog(captured);
 
   selected = null;
   legalMoves = [];
@@ -159,19 +145,6 @@ function makeMove(from, move) {
   updateStatus();
   render();
   checkGameEnd();
-}
-
-function updateCastlingRights(piece, from) {
-  if (piece.type === "k") {
-    castling[piece.color + "K"] = false;
-    castling[piece.color + "Q"] = false;
-  }
-  if (piece.type === "r") {
-    if (piece.color === "alpha" && from.r === 7 && from.c === 0) castling.alphaQ = false;
-    if (piece.color === "alpha" && from.r === 7 && from.c === 7) castling.alphaK = false;
-    if (piece.color === "bravo" && from.r === 0 && from.c === 0) castling.bravoQ = false;
-    if (piece.color === "bravo" && from.r === 0 && from.c === 7) castling.bravoK = false;
-  }
 }
 
 function renderMoveLog(captured) {
@@ -192,13 +165,6 @@ function getLegalMoves(r, c) {
     const moved = snapshot[r][c];
     snapshot[move.r][move.c] = moved;
     snapshot[r][c] = null;
-    if (move.enPassant) snapshot[r][move.c] = null;
-    if (moved.type === "k" && Math.abs(move.c - c) === 2) {
-      const rookFrom = move.c > c ? 7 : 0;
-      const rookTo = move.c > c ? 5 : 3;
-      snapshot[move.r][rookTo] = snapshot[move.r][rookFrom];
-      snapshot[move.r][rookFrom] = null;
-    }
     return !isInCheckOn(piece.color, snapshot);
   });
 }
@@ -210,7 +176,7 @@ function getPseudoMoves(r, c) {
     if (rr < 0 || rr > 7 || cc < 0 || cc > 7) return false;
     const target = board[rr][cc];
     if (!target) { moves.push({ r: rr, c: cc, ...extra }); return true; }
-    if (target.color !== piece.color) moves.push({ r: rr, c: cc, ...extra });
+    if (target.color !== piece.color && target.type !== "k") moves.push({ r: rr, c: cc, ...extra });
     return false;
   };
 
@@ -222,39 +188,39 @@ function getPseudoMoves(r, c) {
       if (r === start && !board[r + 2 * dir][c]) moves.push({ r: r + 2 * dir, c });
     }
     for (const dc of [-1, 1]) {
-      const rr = r + dir, cc = c + dc;
-      if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
-        if (board[rr][cc] && board[rr][cc].color !== piece.color) moves.push({ r: rr, c: cc });
-        if (enPassant && enPassant.r === rr && enPassant.c === cc) moves.push({ r: rr, c: cc, enPassant: true });
+      const cc = c + dc;
+      if (cc >= 0 && cc < 8 && !board[r][cc]) moves.push({ r, c: cc });
+      const rr = r + dir;
+      if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && board[rr][cc] && board[rr][cc].color !== piece.color && board[rr][cc].type !== "k") {
+        moves.push({ r: rr, c: cc });
       }
     }
   }
 
   if (piece.type === "n") {
-    for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) add(r + dr, c + dc);
+    for (const [dr, dc] of [[-2,0],[2,0],[0,-2],[0,2]]) add(r + dr, c + dc);
   }
 
-  if (piece.type === "b" || piece.type === "r" || piece.type === "q") {
-    const dirs = [];
-    if (piece.type === "b" || piece.type === "q") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
-    if (piece.type === "r" || piece.type === "q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
-    for (const [dr, dc] of dirs) {
-      let rr = r + dr, cc = c + dc;
-      while (add(rr, cc)) { rr += dr; cc += dc; }
+  if (piece.type === "b") {
+    for (const [dr, dc] of [[-2,-2],[-2,2],[2,-2],[2,2]]) add(r + dr, c + dc);
+  }
+
+  if (piece.type === "r" || piece.type === "q") {
+    const directions = [[-1,0],[1,0],[0,-1],[0,1]];
+    if (piece.type === "q") directions.push([-1,-1],[-1,1],[1,-1],[1,1]);
+    for (const [dr, dc] of directions) {
+      if (piece.type === "r") {
+        if (!board[r + dr]?.[c + dc]) add(r + 2 * dr, c + 2 * dc);
+      } else {
+        for (let distance = 1; distance <= 3; distance++) {
+          if (!add(r + dr * distance, c + dc * distance)) break;
+        }
+      }
     }
   }
 
   if (piece.type === "k") {
-    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) add(r + dr, c + dc);
-    const homeRow = piece.color === "alpha" ? 7 : 0;
-    if (r === homeRow && c === 4 && !isInCheck(piece.color)) {
-      if (castling[piece.color + "K"] && !board[r][5] && !board[r][6] && board[r][7]?.type === "r" && board[r][7]?.color === piece.color) {
-        if (!wouldBeAttacked(r, 5, piece.color) && !wouldBeAttacked(r, 6, piece.color)) moves.push({ r, c: 6, castle: true });
-      }
-      if (castling[piece.color + "Q"] && !board[r][1] && !board[r][2] && !board[r][3] && board[r][0]?.type === "r" && board[r][0]?.color === piece.color) {
-        if (!wouldBeAttacked(r, 3, piece.color) && !wouldBeAttacked(r, 2, piece.color)) moves.push({ r, c: 2, castle: true });
-      }
-    }
+    for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) add(r + dr, c + dc);
   }
   return moves;
 }
@@ -283,10 +249,6 @@ function isInCheckOn(color, snapshot) {
   return king ? isSquareAttacked(king.r, king.c, color === "alpha" ? "bravo" : "alpha", snapshot) : true;
 }
 
-function wouldBeAttacked(r, c, color) {
-  return isSquareAttacked(r, c, color === "alpha" ? "bravo" : "alpha", board);
-}
-
 function isSquareAttacked(r, c, byColor, snapshot) {
   for (let rr = 0; rr < 8; rr++) for (let cc = 0; cc < 8; cc++) {
     const piece = snapshot[rr][cc];
@@ -295,14 +257,14 @@ function isSquareAttacked(r, c, byColor, snapshot) {
       const dir = piece.color === "alpha" ? -1 : 1;
       if (rr + dir === r && (cc - 1 === c || cc + 1 === c)) return true;
     }
-    if (piece.type === "n" && Math.abs(rr - r) * Math.abs(cc - c) === 2) return true;
-    if (piece.type === "k" && Math.max(Math.abs(rr - r), Math.abs(cc - c)) === 1) return true;
-    if (piece.type === "b" || piece.type === "q") {
-      if (Math.abs(rr - r) === Math.abs(cc - c) && clearLine(rr, cc, r, c, snapshot)) return true;
-    }
-    if (piece.type === "r" || piece.type === "q") {
-      if ((rr === r || cc === c) && clearLine(rr, cc, r, c, snapshot)) return true;
-    }
+    const rowDistance = Math.abs(rr - r);
+    const colDistance = Math.abs(cc - c);
+    if (piece.type === "k" && rowDistance + colDistance === 1) return true;
+    if (piece.type === "n" && ((rowDistance === 2 && colDistance === 0) || (rowDistance === 0 && colDistance === 2))) return true;
+    if (piece.type === "b" && rowDistance === 2 && colDistance === 2) return true;
+    if (piece.type === "q" && rowDistance === colDistance && rowDistance >= 1 && rowDistance <= 3 && clearLine(rr, cc, r, c, snapshot)) return true;
+    if (piece.type === "q" && ((rr === r && colDistance <= 3) || (cc === c && rowDistance <= 3)) && (rowDistance || colDistance) && clearLine(rr, cc, r, c, snapshot)) return true;
+    if (piece.type === "r" && ((rr === r && colDistance === 2) || (cc === c && rowDistance === 2)) && clearLine(rr, cc, r, c, snapshot)) return true;
   }
   return false;
 }
