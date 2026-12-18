@@ -65,6 +65,30 @@ body {
   cursor: pointer;
 }
 .outline-button:hover { background: var(--ink); color: var(--paper); }
+.outline-button:disabled { opacity: .4; cursor: not-allowed; }
+
+.match-controls {
+  width: 100%;
+  max-width: 1180px;
+  margin: 14px auto 0;
+  display: flex;
+  align-items: end;
+  gap: 12px;
+}
+.mode-control { display: flex; flex-direction: column; gap: 5px; }
+.mode-control .label { margin: 0; font-size: 8px; }
+.mode-control select {
+  height: 36px;
+  min-width: 150px;
+  padding: 0 30px 0 10px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 10px "DM Mono", monospace;
+  letter-spacing: .5px;
+}
+.control-hint { margin: 0 0 10px 4px; color: #777d72; font: 500 10px "DM Mono", monospace; }
 
 .game-layout {
   flex: 1;
@@ -100,6 +124,12 @@ body {
 .active .turn-pips i { background: var(--orange); }
 .signal { margin-top: 13px; border-top: 1px solid var(--line); padding-top: 9px; display: flex; justify-content: space-between; font: 700 8px "DM Mono", monospace; letter-spacing: 1px; }
 .signal b { color: var(--green); }
+.clock { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.clock-total { font: 700 21px "DM Mono", monospace; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+.clock-caption { font: 500 7px "DM Mono", monospace; letter-spacing: .6px; color: #777d72; white-space: nowrap; }
+.clock-caption i { font-style: normal; color: var(--orange); }
+.clock-caption b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.team-card.active .clock-total { color: var(--orange); }
 
 .intel, .legend { margin-top: 24px; }
 .label { margin: 0 0 10px; font: 700 9px "DM Mono", monospace; letter-spacing: 2px; color: #777d72; }
@@ -186,13 +216,15 @@ body {
 .modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(25,33,31,.68); backdrop-filter: blur(5px); }
 .modal-card { width: min(380px, calc(100vw - 40px)); padding: 38px; text-align: center; background: var(--paper); border: 1px solid rgba(255,255,255,.35); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
 .modal-card p { margin: 0 0 8px; font: 700 9px "DM Mono", monospace; letter-spacing: 3px; color: var(--orange); }
-.modal-card h2 { margin: 0 0 26px; font-size: 38px; letter-spacing: 3px; }
+.modal-card h2 { margin: 0 0 12px; font-size: 38px; letter-spacing: 3px; }
+.modal-card .modal-detail { margin: 0 0 26px; color: #777d72; font: 500 10px "DM Mono", monospace; letter-spacing: .5px; }
 .primary-button { height: 44px; padding: 0 18px; border: 0; background: var(--orange); color: white; font: 700 11px "DM Mono", monospace; letter-spacing: 1px; cursor: pointer; }
 
 @media (max-width: 980px) {
   .game-layout { grid-template-columns: 150px minmax(420px, 620px) 150px; gap: 16px; }
   .shell { padding-inline: 18px; }
   .legend-grid small { font-size: 7px; }
+  .clock { align-items: flex-start; flex-direction: column; gap: 2px; }
 }
 
 @media (max-width: 760px) {
@@ -202,6 +234,11 @@ body {
   .brand-mark { width: 36px; height: 36px; }
   .status { display: none; }
   .outline-button { font-size: 9px; height: 34px; }
+  .match-controls { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
+  .mode-control { flex: 1; }
+  .mode-control select { min-width: 0; width: 100%; }
+  .match-controls > .outline-button { align-self: end; }
+  .control-hint { width: 100%; margin: 0; font-size: 9px; }
   .game-layout { display: grid; grid-template-columns: 1fr; margin-top: 12px; align-content: start; }
   .board-wrap { grid-row: 1; max-width: 620px; justify-self: center; }
   .left-panel, .right-panel { min-height: 0; height: auto; }
@@ -211,7 +248,11 @@ body {
   .move-log { max-height: 100px; }
   .team-card { padding: 8px 12px; }
   .signal { display: none; }
+  .clock { margin-top: 8px; flex-direction: row; align-items: baseline; }
+  .clock-total { font-size: 18px; }
+  .clock-caption { font-size: 7px; }
   .piece { font-size: clamp(22px, 8vw, 42px); }
   .legend { margin-top: 12px; }
   .legend-grid div { min-height: 78px; }
-                  }
+            }
+              
