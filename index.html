@@ -19,10 +19,22 @@
         </div>
         <div class="status">
           <span class="status-dot"></span>
-          <span id="statusText">ALPHA TEAM TURN</span>
+          <span id="statusText" aria-live="polite">ALPHA TEAM TURN</span>
         </div>
         <button id="newGame" class="outline-button">NEW MATCH</button>
       </header>
+
+      <nav class="match-controls" aria-label="Match controls">
+        <label class="mode-control" for="gameMode">
+          <span class="label">GAME MODE</span>
+          <select id="gameMode">
+            <option value="bot">SOLO VS BOT</option>
+            <option value="local">TWO PLAYERS</option>
+          </select>
+        </label>
+        <button id="undoMove" class="outline-button" type="button" disabled>UNDO MOVE</button>
+        <span class="control-hint" id="controlHint">You are Alpha. The bot plays Bravo.</span>
+      </nav>
 
       <section class="game-layout">
         <aside class="side-panel left-panel">
@@ -33,6 +45,10 @@
               <span class="turn-pips"><i></i><i></i><i></i></span>
             </div>
             <div class="signal"><span>SIGNAL</span><b>STRONG</b></div>
+            <div class="clock">
+              <span class="clock-total" id="alphaClock">00:00</span>
+              <span class="clock-caption">TOTAL <i>·</i> TURN <b id="alphaTurnClock">00:00</b></span>
+            </div>
           </div>
           <div class="intel">
             <p class="label">BATTLE LOG</p>
@@ -56,6 +72,10 @@
               <span class="turn-pips"><i></i><i></i><i></i></span>
             </div>
             <div class="signal"><span>SIGNAL</span><b>STRONG</b></div>
+            <div class="clock">
+              <span class="clock-total" id="bravoClock">00:00</span>
+              <span class="clock-caption">TOTAL <i>·</i> TURN <b id="bravoTurnClock">00:00</b></span>
+            </div>
           </div>
           <div class="legend">
             <p class="label">UNIT MOVEMENT</p>
@@ -73,10 +93,11 @@
     </main>
 
     <div class="modal" id="modal" hidden>
-      <div class="modal-card">
-        <p id="modalEyebrow">MISSION STATUS</p>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <p id="modalEyebrow">MISSION COMPLETE</p>
         <h2 id="modalTitle">CHECKMATE</h2>
-        <button id="playAgain" class="primary-button">DEPLOY AGAIN</button>
+        <p id="modalDetail" class="modal-detail"></p>
+        <button id="playAgain" class="primary-button">START NEW MATCH</button>
       </div>
     </div>
     <script src="game.js"></script>
